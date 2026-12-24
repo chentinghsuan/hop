@@ -131,7 +131,9 @@ func (c *Config) ResolveTargets() ([]ResolvedTarget, error) {
 			for k := 0; k < len(svcValNode.Content); k += 2 {
 				kName := svcValNode.Content[k].Value
 				if kName == "defaults" {
-					_ = svcValNode.Content[k+1].Decode(&defaults)
+					if err := svcValNode.Content[k+1].Decode(&defaults); err != nil {
+						return nil, fmt.Errorf("failed to parse defaults for %s.%s: %w", envKey, serviceType, err)
+					}
 				}
 				if kName == "instances" {
 					instancesValNode = svcValNode.Content[k+1]
@@ -153,7 +155,9 @@ func (c *Config) ResolveTargets() ([]ResolvedTarget, error) {
 
 				instNode := instancesValNode.Content[k+1]
 				var instMap map[string]any
-				_ = instNode.Decode(&instMap)
+				if err := instNode.Decode(&instMap); err != nil {
+					return nil, fmt.Errorf("failed to parse target %s.%s.%s: %w", envKey, serviceType, instanceKey, err)
+				}
 				if instMap == nil {
 					instMap = make(map[string]any)
 				}

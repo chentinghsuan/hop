@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -239,4 +240,73 @@ func TestFindConfigFile_CustomAndDefault(t *testing.T) {
 	if foundEnv != tmpConfig {
 		t.Errorf("expected %q via env, got %q", tmpConfig, foundEnv)
 	}
+}
+
+func TestResolveTargets_DecodeErrors(t *testing.T) {
+	t.Run("malformed defaults returns error", func(t *testing.T) {
+		rawYAML := `
+version: "1"
+environments:
+  prod:
+    mysql:
+      defaults: "not-a-map"
+      user:
+        host: "db.internal"
+`
+		var cfg Config
+		if err := yaml.Unmarshal([]byte(rawYAML), &cfg); err != nil {
+			t.Fatalf("unmarshal failed: %v", err)
+		}
+		_, err := cfg.ResolveTargets()
+		if err == nil {
+			t.Fatalf("expected error for malformed defaults, got nil")
+		}
+		if !strings.Contains(err.Error(), "defaults") || !strings.Contains(err.Error(), "prod.mysql") {
+			t.Errorf("unexpected error message: %v", err)
+		}
+	})
+
+	t.Run("malformed instance target returns error", func(t *testing.T) {
+		rawYAML := `
+version: "1"
+environments:
+  prod:
+    mongo:
+      user:
+        - "unexpected-sequence"
+`
+		var cfg Config
+		if err := yaml.Unmarshal([]byte(rawYAML), &cfg); err != nil {
+			t.Fatalf("unmarshal failed: %v", err)
+		}
+		_, err := cfg.ResolveTargets()
+		if err == nil {
+			t.Fatalf("expected error for malformed target, got nil")
+		}
+		if !strings.Contains(err.Error(), "prod.mongo.user") {
+			t.Errorf("unexpected error message: %v", err)
+		}
+	})
+
+	t.Run("empty null defaults and target remain valid", func(t *testing.T) {
+		rawYAML := `
+version: "1"
+environments:
+  prod:
+    mongo:
+      defaults:
+      user:
+`
+		var cfg Config
+		if err := yaml.Unmarshal([]byte(rawYAML), &cfg); err != nil {
+			t.Fatalf("unmarshal failed: %v", err)
+		}
+		targets, err := cfg.ResolveTargets()
+		if err != nil {
+			t.Fatalf("expected null defaults/target to succeed, got: %v", err)
+		}
+		if len(targets) != 1 || targets[0].InstanceKey != "user" {
+			t.Errorf("unexpected targets: %+v", targets)
+		}
+	})
 }

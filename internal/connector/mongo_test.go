@@ -2,11 +2,79 @@ package connector
 
 import (
 	"context"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/thchen1009/hop/internal/config"
 	"github.com/thchen1009/hop/internal/secret"
 )
+
+func TestBuildMongoURI(t *testing.T) {
+	t.Run("spaces and special characters round-trip via userinfo percent encoding", func(t *testing.T) {
+		user := "my user:1"
+		pass := "p@ss word/with?chars#and%20+plus"
+		uri := buildMongoURI(map[string]any{
+			"host":        "mongo.internal",
+			"port":        27017,
+			"database":    "appdb",
+			"auth_source": "admin",
+		}, user, pass)
+
+		if strings.Contains(uri, "p%40ss+word") {
+			t.Fatalf("password space must be percent-encoded as %%20, not '+': %s", uri)
+		}
+
+		parsed, err := url.Parse(uri)
+		if err != nil {
+			t.Fatalf("failed to parse generated URI %q: %v", uri, err)
+		}
+		if parsed.User == nil {
+			t.Fatalf("expected userinfo in URI %q", uri)
+		}
+		if gotUser := parsed.User.Username(); gotUser != user {
+			t.Errorf("decoded username = %q, want %q", gotUser, user)
+		}
+		gotPass, ok := parsed.User.Password()
+		if !ok || gotPass != pass {
+			t.Errorf("decoded password = %q (ok=%v), want %q", gotPass, ok, pass)
+		}
+		if parsed.Query().Get("authSource") != "admin" {
+			t.Errorf("authSource = %q, want 'admin'", parsed.Query().Get("authSource"))
+		}
+	})
+
+	t.Run("custom URI template encodes spaces as %20", func(t *testing.T) {
+		user := "atlas user"
+		pass := "sec ret@123"
+		uri := buildMongoURI(map[string]any{
+			"uri": "mongodb+srv://{{USER}}:{{PASSWORD}}@cluster0.mongodb.net/prod",
+		}, user, pass)
+
+		parsed, err := url.Parse(uri)
+		if err != nil {
+			t.Fatalf("failed to parse template URI %q: %v", uri, err)
+		}
+		if parsed.User.Username() != user {
+			t.Errorf("decoded username = %q, want %q", parsed.User.Username(), user)
+		}
+		gotPass, _ := parsed.User.Password()
+		if gotPass != pass {
+			t.Errorf("decoded password = %q, want %q", gotPass, pass)
+		}
+	})
+
+	t.Run("SRV URI omits port", func(t *testing.T) {
+		uri := buildMongoURI(map[string]any{
+			"host":     "analytics.mongodb.net",
+			"srv":      true,
+			"database": "dw",
+		}, "reader", "")
+		if uri != "mongodb+srv://reader@analytics.mongodb.net/dw" {
+			t.Errorf("unexpected SRV URI: %q", uri)
+		}
+	})
+}
 
 func TestMaskMongoURI(t *testing.T) {
 	tests := []struct {

@@ -1,6 +1,7 @@
 package secret
 
 import (
+	"errors"
 	"testing"
 )
 
@@ -56,7 +57,9 @@ func TestBuildSecretResourceName(t *testing.T) {
 		item     string
 		version  string
 		project  string
+		envVars  map[string]string
 		expected string
+		wantErr  error
 	}{
 		{
 			name:     "Simple secret name with project",
@@ -79,11 +82,50 @@ func TestBuildSecretResourceName(t *testing.T) {
 			project:  "",
 			expected: "projects/my-prj/secrets/my-db-pass/versions/3",
 		},
+		{
+			name:     "Falls back to GOOGLE_CLOUD_PROJECT when project omitted",
+			item:     "my-db-pass",
+			version:  "latest",
+			project:  "",
+			envVars:  map[string]string{"GOOGLE_CLOUD_PROJECT": "env-prj"},
+			expected: "projects/env-prj/secrets/my-db-pass/versions/latest",
+		},
+		{
+			name:     "Falls back to CLOUDSDK_CORE_PROJECT when project omitted",
+			item:     "my-db-pass",
+			version:  "latest",
+			project:  "",
+			envVars:  map[string]string{"CLOUDSDK_CORE_PROJECT": "sdk-core-prj"},
+			expected: "projects/sdk-core-prj/secrets/my-db-pass/versions/latest",
+		},
+		{
+			name:    "Errors instead of building projects/default when project is missing",
+			item:    "my-db-pass",
+			version: "latest",
+			project: "",
+			wantErr: errMissingGCPProject,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res := buildSecretResourceName(tt.item, tt.version, tt.project)
+			t.Setenv("GOOGLE_CLOUD_PROJECT", "")
+			t.Setenv("GCLOUD_PROJECT", "")
+			t.Setenv("CLOUDSDK_CORE_PROJECT", "")
+			for k, v := range tt.envVars {
+				t.Setenv(k, v)
+			}
+
+			res, err := buildSecretResourceName(tt.item, tt.version, tt.project)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("buildSecretResourceName() err = %v, want %v", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("buildSecretResourceName() unexpected error: %v", err)
+			}
 			if res != tt.expected {
 				t.Fatalf("buildSecretResourceName() = %q, expected %q", res, tt.expected)
 			}
