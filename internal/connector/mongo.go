@@ -57,49 +57,7 @@ func (c *MongoConnector) Connect(ctx context.Context, target config.ResolvedTarg
 	}
 
 	// 2. Build Connection String
-	connURI := GetString(target.Properties, "uri", "")
-	if connURI != "" {
-		// Custom template: replace {{PASSWORD}} and {{USER}}
-		if password != "" {
-			connURI = strings.ReplaceAll(connURI, "{{PASSWORD}}", url.QueryEscape(password))
-		}
-		if user != "" {
-			connURI = strings.ReplaceAll(connURI, "{{USER}}", url.QueryEscape(user))
-		}
-	} else {
-		host := GetString(target.Properties, "host", "localhost")
-		port := GetInt(target.Properties, "port", 27017)
-		dbName := GetString(target.Properties, "database", "")
-		authSource := GetString(target.Properties, "auth_source", "")
-		isSRV := GetBool(target.Properties, "srv", false)
-
-		var userInfo string
-		if user != "" {
-			if password != "" {
-				userInfo = fmt.Sprintf("%s:%s@", url.QueryEscape(user), url.QueryEscape(password))
-			} else {
-				userInfo = fmt.Sprintf("%s@", url.QueryEscape(user))
-			}
-		}
-
-		scheme := "mongodb"
-		hostPort := fmt.Sprintf("%s:%s", host, strconv.Itoa(port))
-		if isSRV {
-			scheme = "mongodb+srv"
-			hostPort = host // SRV records do not take port
-		}
-
-		connURI = fmt.Sprintf("%s://%s%s/%s", scheme, userInfo, hostPort, dbName)
-
-		var queryParams []string
-		if authSource != "" {
-			queryParams = append(queryParams, fmt.Sprintf("authSource=%s", url.QueryEscape(authSource)))
-		}
-
-		if len(queryParams) > 0 {
-			connURI += "?" + strings.Join(queryParams, "&")
-		}
-	}
+	connURI := buildMongoURI(target.Properties, user, password)
 
 	var args []string
 	if password != "" {
@@ -129,6 +87,56 @@ func (c *MongoConnector) Connect(ctx context.Context, target config.ResolvedTarg
 	}
 
 	return cmd.Run()
+}
+
+func buildMongoURI(props map[string]any, user, password string) string {
+	connURI := GetString(props, "uri", "")
+	if connURI != "" {
+		// Custom template: replace {{PASSWORD}} and {{USER}} using RFC 3986 userinfo encoding
+		// (spaces become %20 instead of '+' as url.QueryEscape would produce).
+		if password != "" {
+			connURI = strings.ReplaceAll(connURI, "{{PASSWORD}}", url.User(password).String())
+		}
+		if user != "" {
+			connURI = strings.ReplaceAll(connURI, "{{USER}}", url.User(user).String())
+		}
+		return connURI
+	}
+
+	host := GetString(props, "host", "localhost")
+	port := GetInt(props, "port", 27017)
+	dbName := GetString(props, "database", "")
+	authSource := GetString(props, "auth_source", "")
+	isSRV := GetBool(props, "srv", false)
+
+	var userInfo string
+	if user != "" {
+		if password != "" {
+			userInfo = url.UserPassword(user, password).String() + "@"
+		} else {
+			userInfo = url.User(user).String() + "@"
+		}
+	}
+
+	scheme := "mongodb"
+	hostPort := fmt.Sprintf("%s:%s", host, strconv.Itoa(port))
+	if isSRV {
+		scheme = "mongodb+srv"
+		hostPort = host // SRV records do not take port
+	}
+
+	connURI = fmt.Sprintf("%s://%s%s/%s", scheme, userInfo, hostPort, dbName)
+
+	var queryParams []string
+	if authSource != "" {
+		queryParams = append(queryParams, fmt.Sprintf("authSource=%s", url.QueryEscape(authSource)))
+	}
+
+	if len(queryParams) > 0 {
+		connURI += "?" + strings.Join(queryParams, "&")
+	}
+
+	return connURI
 }
 
 func maskMongoURI(rawURI string) string {

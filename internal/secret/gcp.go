@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"sort"
 	"strings"
@@ -113,7 +114,7 @@ func (g *GCPSecretProvider) GetSecret(ctx context.Context, ref SecretRef) (strin
 		rawPayload, err = g.getViaGcloud(ctx, ref.Item, version, project)
 	} else {
 		rawPayload, err = g.getViaSDK(ctx, ref.Item, version, project)
-		if isGCPCredentialError(err) {
+		if err != nil && (isGCPCredentialError(err) || errors.Is(err, errMissingGCPProject)) {
 			if fallbackVal, fbErr := g.getViaGcloud(ctx, ref.Item, version, project); fbErr == nil {
 				rawPayload = fallbackVal
 				err = nil
@@ -140,14 +141,19 @@ func (g *GCPSecretProvider) GetSecret(ctx context.Context, ref SecretRef) (strin
 	return extractJSONField(rawPayload, ref.Field)
 }
 
+var errMissingGCPProject = errors.New("GCP project is required for Secret Manager SDK mode")
+
 func (g *GCPSecretProvider) getViaSDK(ctx context.Context, item, version, project string) (string, error) {
+	resourceName, err := buildSecretResourceName(item, version, project)
+	if err != nil {
+		return "", err
+	}
+
 	client, err := secretmanager.NewClient(ctx)
 	if err != nil {
 		return "", fmt.Errorf("failed to create GCP Secret Manager client (make sure 'gcloud auth application-default login' is run): %w", err)
 	}
 	defer client.Close()
-
-	resourceName := buildSecretResourceName(item, version, project)
 
 	req := &secretmanagerpb.AccessSecretVersionRequest{
 		Name: resourceName,
@@ -188,20 +194,31 @@ func (g *GCPSecretProvider) getViaGcloud(ctx context.Context, item, version, pro
 	return strings.TrimRight(stdout.String(), "\r\n"), nil
 }
 
-func buildSecretResourceName(item, version, project string) string {
+func resolveDefaultGCPProject() string {
+	for _, envKey := range []string{"GOOGLE_CLOUD_PROJECT", "GCLOUD_PROJECT", "CLOUDSDK_CORE_PROJECT"} {
+		if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func buildSecretResourceName(item, version, project string) (string, error) {
 	if strings.HasPrefix(item, "projects/") {
 		if strings.Contains(item, "/versions/") {
-			return item
+			return item, nil
 		}
-		return fmt.Sprintf("%s/versions/%s", item, version)
+		return fmt.Sprintf("%s/versions/%s", item, version), nil
 	}
 
 	if project == "" {
-		// If project not specified, try default project
-		return fmt.Sprintf("projects/default/secrets/%s/versions/%s", item, version)
+		project = resolveDefaultGCPProject()
+	}
+	if project == "" {
+		return "", fmt.Errorf("%w: set 'project' in config, provide full resource name 'projects/<PROJECT>/secrets/<SECRET>', set GOOGLE_CLOUD_PROJECT, or use mode: gcloud", errMissingGCPProject)
 	}
 
-	return fmt.Sprintf("projects/%s/secrets/%s/versions/%s", project, item, version)
+	return fmt.Sprintf("projects/%s/secrets/%s/versions/%s", project, item, version), nil
 }
 
 func extractJSONField(data string, field string) (string, error) {
