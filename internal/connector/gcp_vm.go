@@ -8,8 +8,8 @@ import (
 	"os/exec"
 
 	"github.com/fatih/color"
-	"github.com/ting-hsuanchen/hop/internal/config"
-	"github.com/ting-hsuanchen/hop/internal/secret"
+	"github.com/chentinghsuan/hop/internal/config"
+	"github.com/chentinghsuan/hop/internal/secret"
 )
 
 type GCPVMConnector struct{}

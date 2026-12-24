@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/fatih/color"
-	"github.com/ting-hsuanchen/hop/internal/config"
-	"github.com/ting-hsuanchen/hop/internal/secret"
+	"github.com/chentinghsuan/hop/internal/config"
+	"github.com/chentinghsuan/hop/internal/secret"
 )
 
 // Connector defines how a specific service type (gcp_vm, mysql, mongo, etc.) is connected.

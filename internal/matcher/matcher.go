@@ -3,8 +3,8 @@ package matcher
 import (
 	"strings"
 
-	"github.com/ting-hsuanchen/hop/internal/config"
-	"github.com/ting-hsuanchen/hop/internal/connector"
+	"github.com/chentinghsuan/hop/internal/config"
+	"github.com/chentinghsuan/hop/internal/connector"
 )
 
 // MatchResult contains the matching targets and classification.
@@ -80,6 +80,10 @@ func SmartMatch(tokens []string, allTargets []config.ResolvedTarget, reg *connec
 // matchesTargetStrict checks if all tokens can be mapped to distinct target attributes:
 // EnvKey, ServiceType (or alias), and InstanceKey.
 func matchesTargetStrict(tokens []string, target config.ResolvedTarget, reg *connector.Registry) bool {
+	if len(tokens) > 3 {
+		return false
+	}
+
 	envKey := strings.ToLower(target.EnvKey)
 	serviceType := strings.ToLower(target.ServiceType)
 	instanceKey := strings.ToLower(target.InstanceKey)
@@ -95,41 +99,34 @@ func matchesTargetStrict(tokens []string, target config.ResolvedTarget, reg *con
 		}
 	}
 
-	usedEnv := false
-	usedService := false
-	usedInstance := false
+	// Backtrack across the 3 distinct slots so token order never affects matching
+	// when field names or service aliases overlap.
+	var match func(idx int, usedEnv, usedService, usedInstance bool) bool
+	match = func(idx int, usedEnv, usedService, usedInstance bool) bool {
+		if idx == len(tokens) {
+			return true
+		}
 
-	// Try matching each token
-	for _, tok := range tokens {
-		matchedThis := false
-
-		// Check Env
+		tok := tokens[idx]
 		if !usedEnv && tok == envKey {
-			usedEnv = true
-			matchedThis = true
-			continue
+			if match(idx+1, true, usedService, usedInstance) {
+				return true
+			}
 		}
-
-		// Check Service
 		if !usedService && serviceAliases[tok] {
-			usedService = true
-			matchedThis = true
-			continue
+			if match(idx+1, usedEnv, true, usedInstance) {
+				return true
+			}
 		}
-
-		// Check Instance
 		if !usedInstance && tok == instanceKey {
-			usedInstance = true
-			matchedThis = true
-			continue
+			if match(idx+1, usedEnv, usedService, true) {
+				return true
+			}
 		}
-
-		if !matchedThis {
-			return false
-		}
+		return false
 	}
 
-	return true
+	return match(0, false, false, false)
 }
 
 // matchesTargetFuzzy checks if each token appears as a substring in the target's metadata

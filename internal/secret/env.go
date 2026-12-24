@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ting-hsuanchen/hop/internal/config"
+	"github.com/chentinghsuan/hop/internal/config"
 )
 
 var loadEnvOnce sync.Once

@@ -242,7 +242,7 @@ environments:
 若希望將密鑰直接加密後貼在 `config.yaml`（僅擁有 GCP KMS 解密權限的工程師能連線）：
 1. 使用 `hop encrypt` 加密機敏字串：
    ```bash
-   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --plaintext "my_secret_password"
+   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --secret "my_secret_password"
    ```
 2. 將輸出的密文貼入設定檔：
    ```yaml
