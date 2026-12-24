@@ -3,8 +3,8 @@ package matcher
 import (
 	"testing"
 
-	"github.com/ting-hsuanchen/hop/internal/config"
-	"github.com/ting-hsuanchen/hop/internal/connector"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/connector"
 )
 
 func TestSmartMatch(t *testing.T) {
@@ -109,4 +109,71 @@ func TestSmartMatch(t *testing.T) {
 			t.Fatalf("expected 3 candidates, got %d", len(res.Candidates))
 		}
 	})
+}
+
+func TestMatchesTargetStrict_BacktrackingOnOverlappingNames(t *testing.T) {
+	reg := connector.NewRegistry(
+		connector.NewGCPVMConnector(),
+		connector.NewMySQLConnector(),
+		connector.NewMongoConnector(),
+	)
+
+	tests := []struct {
+		name   string
+		target config.ResolvedTarget
+		tokens []string
+		want   bool
+	}{
+		{
+			name:   "instance shares service alias - alias first then canonical",
+			target: config.ResolvedTarget{EnvKey: "prod", ServiceType: "mysql", InstanceKey: "sql"},
+			tokens: []string{"sql", "mysql"},
+			want:   true,
+		},
+		{
+			name:   "instance shares service alias - canonical first then alias",
+			target: config.ResolvedTarget{EnvKey: "prod", ServiceType: "mysql", InstanceKey: "sql"},
+			tokens: []string{"mysql", "sql"},
+			want:   true,
+		},
+		{
+			name:   "instance shares service alias with env in reverse order",
+			target: config.ResolvedTarget{EnvKey: "prod", ServiceType: "mongo", InstanceKey: "mongodb"},
+			tokens: []string{"mongodb", "mongo", "prod"},
+			want:   true,
+		},
+		{
+			name:   "env shares service alias - env alias first then service",
+			target: config.ResolvedTarget{EnvKey: "vm", ServiceType: "gcp", InstanceKey: "api"},
+			tokens: []string{"vm", "gcp"},
+			want:   true,
+		},
+		{
+			name:   "env shares service alias - service first then env alias",
+			target: config.ResolvedTarget{EnvKey: "vm", ServiceType: "gcp", InstanceKey: "api"},
+			tokens: []string{"gcp", "vm"},
+			want:   true,
+		},
+		{
+			name:   "more than 3 tokens cannot strictly match",
+			target: config.ResolvedTarget{EnvKey: "prod", ServiceType: "mysql", InstanceKey: "sql"},
+			tokens: []string{"prod", "mysql", "sql", "extra"},
+			want:   false,
+		},
+		{
+			name:   "duplicate service alias without matching env or instance fails",
+			target: config.ResolvedTarget{EnvKey: "prod", ServiceType: "mysql", InstanceKey: "user"},
+			tokens: []string{"sql", "mysql"},
+			want:   false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := matchesTargetStrict(tc.tokens, tc.target, reg)
+			if got != tc.want {
+				t.Errorf("matchesTargetStrict(%v, %+v) = %v, want %v", tc.tokens, tc.target, got, tc.want)
+			}
+		})
+	}
 }

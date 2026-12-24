@@ -60,7 +60,7 @@
 #### 🍏 macOS / 🐧 Linux:
 ```bash
 # Clone 專案
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # 編譯並安裝至 ~/.local/bin (請確認 ~/.local/bin 已加入系統 PATH)
@@ -71,7 +71,7 @@ make install
 #### 🪟 Windows (PowerShell / CMD):
 ```powershell
 # Clone 專案
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # 編譯出 hop.exe
@@ -242,7 +242,7 @@ environments:
 若希望將密鑰直接加密後貼在 `config.yaml`（僅擁有 GCP KMS 解密權限的工程師能連線）：
 1. 使用 `hop encrypt` 加密機敏字串：
    ```bash
-   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --plaintext "my_secret_password"
+   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --secret "my_secret_password"
    ```
 2. 將輸出的密文貼入設定檔：
    ```yaml

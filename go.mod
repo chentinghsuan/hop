@@ -1,4 +1,4 @@
-module github.com/ting-hsuanchen/hop
+module github.com/thchen1009/hop
 
 go 1.26.0
 

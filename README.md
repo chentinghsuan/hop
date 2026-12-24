@@ -60,7 +60,7 @@ English | [繁體中文](README.zh-TW.md)
 #### 🍏 macOS / 🐧 Linux:
 ```bash
 # Clone repository
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # Build and install to ~/.local/bin (ensure ~/.local/bin is in your PATH)
@@ -71,7 +71,7 @@ make install
 #### 🪟 Windows (PowerShell / CMD):
 ```powershell
 # Clone repository
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # Build binary
@@ -242,7 +242,7 @@ When a secret item (in GCP Secret Manager, `.env`, Bitwarden, or 1Password) cont
 For storing encrypted ciphertext directly in `config.yaml` that can only be decrypted with Google Cloud KMS permissions:
 1. Encrypt your secret using `hop encrypt`:
    ```bash
-   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --plaintext "my_secret_password"
+   hop encrypt --key projects/<PROJECT>/locations/<LOCATION>/keyRings/<RING>/cryptoKeys/<KEY> --secret "my_secret_password"
    ```
 2. Paste the resulting ciphertext in your config:
    ```yaml

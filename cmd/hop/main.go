@@ -14,11 +14,11 @@ import (
 	"github.com/fatih/color"
 	"github.com/olekukonko/tablewriter"
 	"github.com/spf13/cobra"
-	"github.com/ting-hsuanchen/hop/internal/config"
-	"github.com/ting-hsuanchen/hop/internal/connector"
-	"github.com/ting-hsuanchen/hop/internal/matcher"
-	"github.com/ting-hsuanchen/hop/internal/secret"
-	"github.com/ting-hsuanchen/hop/internal/ui"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/connector"
+	"github.com/thchen1009/hop/internal/matcher"
+	"github.com/thchen1009/hop/internal/secret"
+	"github.com/thchen1009/hop/internal/ui"
 )
 
 const Version = "1.0.0"
@@ -26,7 +26,6 @@ const Version = "1.0.0"
 var (
 	configFlag string
 	flatFlag   bool
-	listFlag   bool
 )
 
 func main() {
@@ -71,7 +70,7 @@ Examples:
 
 	rootCmd.PersistentFlags().StringVarP(&configFlag, "config", "c", "", "Path to configuration file")
 	rootCmd.PersistentFlags().BoolVarP(&flatFlag, "flat", "F", false, "Use flat fuzzy-search menu instead of 3-stage hierarchical")
-	rootCmd.Flags().BoolVarP(&listFlag, "list", "l", false, "List all configured connection targets")
+	rootCmd.Flags().BoolP("list", "l", false, "List all configured connection targets")
 
 	// Subcommands
 	connectCmd := &cobra.Command{
@@ -106,35 +105,46 @@ func routeArgs(args []string) []string {
 		"list": true, "check": true, "init": true, "version": true, "help": true, "completion": true, "connect": true, "encrypt": true,
 	}
 
-	// If help or list flag is present anywhere, handle accordingly
-	for i, a := range args[1:] {
-		if a == "-h" || a == "--help" || a == "help" {
+	// Root flags that consume the following argument as their value.
+	valueFlags := map[string]bool{
+		"-c":       true,
+		"--config": true,
+	}
+
+	// Scan root-level flags and locate the first positional argument.
+	firstPositionalIdx := -1
+	for i := 1; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			// Everything after "--" is a positional connect token, not a flag or subcommand.
+			return append([]string{args[0], "connect"}, args[1:]...)
+		}
+		if valueFlags[a] {
+			i++ // skip the flag's value argument
+			continue
+		}
+		if a == "-h" || a == "--help" {
 			return args
 		}
 		if a == "-l" || a == "--list" {
-			newArgs := []string{args[0], "list"}
-			for j, arg := range args[1:] {
-				if j != i {
-					newArgs = append(newArgs, arg)
-				}
-			}
+			newArgs := make([]string, 0, len(args))
+			newArgs = append(newArgs, args[0], "list")
+			newArgs = append(newArgs, args[1:i]...)
+			newArgs = append(newArgs, args[i+1:]...)
 			return newArgs
 		}
-	}
-
-	// Check first non-flag argument
-	for _, a := range args[1:] {
 		if strings.HasPrefix(a, "-") {
 			continue
 		}
-		if known[a] {
-			return args
+		if firstPositionalIdx == -1 {
+			if known[a] {
+				return args
+			}
+			firstPositionalIdx = i
 		}
-		// First non-flag argument is a token -> route to connect
-		return append([]string{args[0], "connect"}, args[1:]...)
 	}
 
-	// Only flags provided (e.g. hop -F)
+	// Either first positional arg is a connect token, or only flags were provided (e.g. hop -F, hop -c path).
 	return append([]string{args[0], "connect"}, args[1:]...)
 }
 

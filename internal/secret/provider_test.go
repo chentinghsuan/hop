@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ting-hsuanchen/hop/internal/config"
+	"github.com/thchen1009/hop/internal/config"
 )
 
 type slowMockProvider struct {

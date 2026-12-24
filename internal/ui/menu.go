@@ -9,7 +9,7 @@ import (
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/fatih/color"
-	"github.com/ting-hsuanchen/hop/internal/config"
+	"github.com/thchen1009/hop/internal/config"
 )
 
 // PrefetchFunc is a callback invoked in the background when the user's cursor highlights a target.
