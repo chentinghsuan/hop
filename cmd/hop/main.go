@@ -14,11 +14,11 @@ import (
 	"github.com/fatih/color"
 	"github.com/olekukonko/tablewriter"
 	"github.com/spf13/cobra"
-	"github.com/chentinghsuan/hop/internal/config"
-	"github.com/chentinghsuan/hop/internal/connector"
-	"github.com/chentinghsuan/hop/internal/matcher"
-	"github.com/chentinghsuan/hop/internal/secret"
-	"github.com/chentinghsuan/hop/internal/ui"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/connector"
+	"github.com/thchen1009/hop/internal/matcher"
+	"github.com/thchen1009/hop/internal/secret"
+	"github.com/thchen1009/hop/internal/ui"
 )
 
 const Version = "1.0.0"

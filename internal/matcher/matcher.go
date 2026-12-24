@@ -3,8 +3,8 @@ package matcher
 import (
 	"strings"
 
-	"github.com/chentinghsuan/hop/internal/config"
-	"github.com/chentinghsuan/hop/internal/connector"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/connector"
 )
 
 // MatchResult contains the matching targets and classification.

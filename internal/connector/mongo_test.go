@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/chentinghsuan/hop/internal/config"
-	"github.com/chentinghsuan/hop/internal/secret"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/secret"
 )
 
 func TestMaskMongoURI(t *testing.T) {

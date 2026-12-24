@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chentinghsuan/hop/internal/config"
+	"github.com/thchen1009/hop/internal/config"
 )
 
 // SecretRef wraps the reference info required to fetch a secret.

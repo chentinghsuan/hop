@@ -60,7 +60,7 @@
 #### 🍏 macOS / 🐧 Linux:
 ```bash
 # Clone 專案
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # 編譯並安裝至 ~/.local/bin (請確認 ~/.local/bin 已加入系統 PATH)
@@ -71,7 +71,7 @@ make install
 #### 🪟 Windows (PowerShell / CMD):
 ```powershell
 # Clone 專案
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # 編譯出 hop.exe

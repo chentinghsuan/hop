@@ -52,8 +52,8 @@ package connector
 
 import (
 	"context"
-	"github.com/chentinghsuan/hop/internal/config"
-	"github.com/chentinghsuan/hop/internal/secret"
+	"github.com/thchen1009/hop/internal/config"
+	"github.com/thchen1009/hop/internal/secret"
 )
 
 type GKEConnector struct{}

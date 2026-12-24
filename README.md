@@ -60,7 +60,7 @@ English | [繁體中文](README.zh-TW.md)
 #### 🍏 macOS / 🐧 Linux:
 ```bash
 # Clone repository
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # Build and install to ~/.local/bin (ensure ~/.local/bin is in your PATH)
@@ -71,7 +71,7 @@ make install
 #### 🪟 Windows (PowerShell / CMD):
 ```powershell
 # Clone repository
-git clone https://github.com/chentinghsuan/hop.git
+git clone https://github.com/thchen1009/hop.git
 cd hop
 
 # Build binary
